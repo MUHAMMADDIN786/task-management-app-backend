@@ -1,0 +1,216 @@
+# Task Management App (React + Vite + Tailwind + TypeScript) and Server (Express + Sequelize + Postgres)
+
+This project is a **frontend-only Task Management application** built with:
+
+-   ⚡ Vite (React + TypeScript)
+-   🎨 TailwindCSS
+-   💾 LocalStorage persistence (no backend required)
+-   📋 Boards → Lists → Tasks structure
+
+------------------------------------------------------------------------
+
+## 🚀 Features
+
+-   Create multiple **Boards**
+-   Each board contains **Lists** (Todo, In Progress, Done, etc.)
+-   Each list contains **Tasks**
+-   Task details: title, description, priority, created date
+-   CRUD operations for boards, lists, and tasks
+-   Rename items via **double-click**
+-   Confirm dialogs before deletions
+-   Responsive and optimized UI
+-   Data automatically saved to **localStorage**
+
+------------------------------------------------------------------------
+
+
+
+## 📂 Frontend Structure: cd /client
+
+    src/
+     ├── App.tsx          # Root component (includes state & persistence)
+     ├── components/      # (Optional) split components here if needed
+     ├── main.tsx         # Vite entry point
+     └── index.css        # Tailwind base styles
+
+------------------------------------------------------------------------
+
+## 🛠️ Installation & Setup
+
+1.  Clone this repo:
+
+``` bash
+git clone https://github.com/yourusername/trello-like-app.git
+cd trello-like-app
+```
+
+2.  Install dependencies:
+
+``` bash
+npm install
+```
+
+3. set in .env
+BACKEND_URL=http://localhost:9005
+
+
+
+
+
+4.   Start the dev server:
+
+``` bash
+npm run dev
+```
+
+------------------------------------------------------------------------
+## Backend:
+
+## Tech Stack
+
+* **Runtime:** Node.js (LTS recommended)
+* **Framework:** Express
+* **ORM:** Sequelize 6
+* **DB:** PostgreSQL 12+ (works on newer too)
+* **Auth:** JSON Web Tokens (JWT) *(if enabled in your routes)*
+
+## Prerequisites
+
+* **Node.js** ≥ 16
+* **PostgreSQL** running locally or in Docker
+* **npm** or **yarn**
+
+Install required drivers:
+
+## Install & Run
+---
+```bash
+cd server
+npm install
+npm start        # runs index.js
+# or
+npm run dev      # nodemon index.js
+```
+## Project Structure (server/)
+
+```
+server/
+├─ index.js                 # Express bootstrap & DB connect
+├─ models/index.js          # Sequelize init + Models + Associations
+├─ routes/
+│  ├─ user.js               # /user routes
+│  └─ board.js              # /board routes (optional)
+├─ controllers/             # Controllers (optional structure)
+├─ package.json
+├─ .env                     # Local environment variables
+└─ ...
+```
+
+---
+
+
+
+
+
+> Sequelize uses `pg` (driver) and `pg-hstore` for Postgres.
+
+---
+
+## Environment Variables
+
+Create a `.env` file at `server/.env`.
+
+```dotenv
+# Database
+DATABASE_URL=postgres://trelo_user:strong_password@localhost:5432/trelo_lite
+
+# Server
+PORT=9005
+
+```
+
+**Create DB user & database (psql) If not exists:**
+
+```sql
+-- connect as postgres superuser first (psql -U postgres)
+CREATE ROLE trelo_user WITH LOGIN PASSWORD 'strong_password' CREATEDB;
+CREATE DATABASE trelo_lite OWNER trelo_user;
+GRANT ALL PRIVILEGES ON DATABASE trelo_lite TO trelo_user;
+```
+
+> Ensure `sequelize-cli` is installed (already in devDependencies).
+
+---
+
+## Models
+
+Defined in `models/index.js` using Sequelize `Model.init`.
+
+### User
+
+```ts
+id (PK, auto)
+name: string (required)
+email: string (required, unique)
+password: string (required)
+```
+
+### Board
+
+```ts
+id (PK, auto)
+userId (FK → User)
+title: string (required)
+listIds: INTEGER[]  // order of lists on the board
+```
+
+### List
+
+```ts
+id (PK, auto)
+boardId (FK → Board)
+title: string (required)
+taskIds: INTEGER[]   // order of tasks in this list
+```
+
+### Task
+
+```ts
+id (PK, auto)
+listId (FK → List)
+title: string (required)
+description: text | null
+priority: enum('low','medium','high') default 'medium'
+createdAt: date (default now)  // timestamps disabled for Task
+```
+
+**Associations**
+
+* `User.hasMany(Board)` / `Board.belongsTo(User)`
+* `Board.hasMany(List)` / `List.belongsTo(Board)`
+* `List.hasMany(Task)` / `Task.belongsTo(List)`
+
+---
+
+## API
+
+Base URL: `http://localhost:9005`
+
+### Users
+
+**GET** `/user/get-users`
+
+* Returns all users (id, name, email). Passwords are not included.
+
+```bash
+curl -i http://localhost:9005/user/get-users
+```
+
+### Boards
+
+**GET** `/board/user/:id`
+
+* Returns boards for a user, **including lists and tasks**.
+* Respects custom ordering from `listIds` and `taskIds`.
+
+
